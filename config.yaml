@@ -1,0 +1,54 @@
+# Perfil y filtros de búsqueda
+profile:
+  name: "Gaby O."
+  # feminine | masculine — tono de las propuestas (quedo atenta / quedo atento)
+  gender: feminine
+  hourly_rate_mxn: 100
+  skills_highlight:
+    - Python
+    - Data Science
+    - Machine Learning
+    - Inteligencia Artificial
+    - LLM / LangChain
+    - n8n
+
+search:
+  language: es
+  # false = postular a todos los proyectos de job_list_urls (sin filtrar por palabras)
+  require_keywords: false
+  keywords: []
+  # Data Science + IA (IT & Programming) — EN y ES
+  job_list_urls:
+    - "https://www.workana.com/jobs?category=it-programming&language=en%2Ces&subcategory=data-science-1%2Cartificial-intelligence-1"
+  max_pages_per_url: 5
+
+application:
+  daily_limit: 30
+  # Presupuesto: usar el mínimo que permita el formulario
+  bid_strategy: minimum_allowed
+  # Días de entrega por defecto si no se detecta en el proyecto
+  default_delivery_days: 7
+  attach_mini_project: true
+  max_attachment_mb: 5
+  # true = OpenAI personaliza cada propuesta (requiere OPENAI_API_KEY en .env)
+  # false = plantilla local pero distinta por proyecto (analiza descripción)
+  prefer_llm: true
+
+stealth:
+  # headless=true suele fallar login en Workana; dejar false
+  headless: false
+  min_delay_seconds: 45
+  max_delay_seconds: 180
+  typing_delay_ms_min: 35
+  typing_delay_ms_max: 95
+  page_load_timeout_ms: 60000
+  # Si false, puedes ejecutar a cualquier hora (recomendado)
+  enforce_active_hours: false
+  active_hours_start: 9
+  active_hours_end: 23
+
+paths:
+  data_dir: ./data
+  artifacts_dir: ./data/artifacts
+  applied_db: ./data/applied.json
+  daily_counter: ./data/daily_counter.json
