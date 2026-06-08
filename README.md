@@ -19,14 +19,40 @@ cd "/Users/sigmadg/Documents/Aplicacion automatica"
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH=./data/playwright-browsers playwright install chromium
 cp .env.example .env
 # Edita .env con WORKANA_EMAIL y WORKANA_PASSWORD
 ```
 
-Opcional: `OPENAI_API_KEY` para propuestas más personalizadas.
+Por defecto usa **Ollama** local (`gemma3:12b`) para personalizar cada propuesta. Asegúrate de tener Ollama corriendo (`ollama serve`). Alternativa: `OPENAI_API_KEY` en `.env` con `LLM_PROVIDER=openai`.
 
-## Uso
+## Bot unificado (recomendado)
+
+Un solo script hace **todo** en ciclos automáticos:
+
+| Acción | Detalle |
+|--------|---------|
+| **Invitaciones** | Responde con propuesta Ollama + ZIP |
+| **Mensajes** | Responde chats del cliente con Ollama |
+| **Ofertas** | Acepta propuestas del cliente si aparece el botón |
+| **Postulaciones** | Hasta **10/día**, solo nicho Python/IA/ML, en cuanto se publican |
+
+```bash
+cd "/home/sigmadg/Bot Freelance"
+source .venv/bin/activate
+
+# Dejar corriendo (recomendado)
+python scripts/bot.py --force-hours
+
+# Un solo ciclo de prueba
+python scripts/bot.py --once --force-hours -v
+```
+
+Intervalo entre ciclos: `watch_all.poll_interval_seconds` en `config.yaml` (por defecto **120 s**).
+
+Los scripts `watch_inbox.py`, `watch_jobs.py` y `watch_all.py` son alias del mismo bot.
+
+## Uso manual (opcional)
 
 ```bash
 # Probar sin enviar (solo lista proyectos)
@@ -68,7 +94,7 @@ Edita `config.yaml`:
 
 - `search.job_list_urls` — categoría o búsquedas (ej. Data Science + IA en Workana)
 - `search.require_keywords` — `false` postula a todos los del listado; `true` filtra por `keywords`
-- `application.daily_limit` — por defecto 30
+- `application.daily_limit` — por defecto 10
 - `stealth.min_delay_seconds` / `max_delay_seconds` — pausa entre postulaciones
 
 ## Datos locales

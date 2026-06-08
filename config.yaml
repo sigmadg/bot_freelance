@@ -14,25 +14,92 @@ profile:
 
 search:
   language: es
-  # false = postular a todos los proyectos de job_list_urls (sin filtrar por palabras)
-  require_keywords: false
-  keywords: []
+  # true = solo Python, IA, ML, automatización, data science, etc.
+  require_keywords: true
+  keywords:
+    - python
+    - machine learning
+    - deep learning
+    - inteligencia artificial
+    - artificial intelligence
+    - data science
+    - ciencia de datos
+    - automatizacion
+    - automatización
+    - automation
+    - n8n
+    - langchain
+    - llm
+    - gpt
+    - chatgpt
+    - openai
+    - claude
+    - chatbot
+    - agente de ia
+    - ai agent
+    - pytorch
+    - tensorflow
+    - scikit
+    - pandas
+    - nlp
+    - computer vision
+    - huggingface
+    - scraping
+    - rpa
+    - fastapi
+    - flask
+    - django
+    - embeddings
+    - rag
   # Data Science + IA (IT & Programming) — EN y ES
   job_list_urls:
     - "https://www.workana.com/jobs?category=it-programming&language=en%2Ces&subcategory=data-science-1%2Cartificial-intelligence-1"
   max_pages_per_url: 5
+  # Solo página 1 en watch_jobs (proyectos más recientes)
+
+# Bot unificado: intervalo entre ciclos (invitaciones + mensajes + postulaciones)
+watch_all:
+  poll_interval_seconds: 120
+
+messages:
+  enabled: true
+  # Responde chats cuando el cliente escribe (inbox / aguardando respuesta)
+  auto_accept_client_offers: true
+  poll_interval_seconds: 45
+  prefer_llm: true
+  # Slug de tu perfil en URLs /inbox/{proyecto}/{slug} (vacío = deducido del nombre)
+  worker_slug: gaby-ordonez
+
+invitations:
+  enabled: true
+  url: "https://www.workana.com/workers/invitations"
+  # Revisa invitaciones cada N segundos (script watch_invitations.py)
+  poll_interval_seconds: 45
+  attach_mini_project: true
+  prefer_llm: true
 
 application:
-  daily_limit: 30
+  daily_limit: 10
   # Presupuesto: usar el mínimo que permita el formulario
   bid_strategy: minimum_allowed
   # Días de entrega por defecto si no se detecta en el proyecto
   default_delivery_days: 7
   attach_mini_project: true
   max_attachment_mb: 5
-  # true = OpenAI personaliza cada propuesta (requiere OPENAI_API_KEY en .env)
-  # false = plantilla local pero distinta por proyecto (analiza descripción)
+  # true = Ollama/OpenAI personaliza cada propuesta; false = plantilla local
   prefer_llm: true
+  # ollama (local, recomendado) | openai | auto (Ollama primero, luego OpenAI)
+  llm_provider: ollama
+
+# Vigilar proyectos recién publicados y postular al instante
+watch_jobs:
+  enabled: true
+  # Revisar listado cada N segundos (180 = 3 min)
+  poll_interval_seconds: 180
+  # Máximo de postulaciones por ciclo de vigilancia
+  max_apply_per_cycle: 2
+  # Pausa breve entre postulaciones en el mismo ciclo
+  apply_delay_seconds: 30
 
 stealth:
   # headless=true suele fallar login en Workana; dejar false
@@ -52,3 +119,4 @@ paths:
   artifacts_dir: ./data/artifacts
   applied_db: ./data/applied.json
   daily_counter: ./data/daily_counter.json
+  messages_db: ./data/messages.json

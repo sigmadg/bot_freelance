@@ -15,7 +15,7 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
     cfg_path = path or ROOT / "config.yaml"
     with open(cfg_path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
-    for key in ("data_dir", "artifacts_dir", "applied_db", "daily_counter"):
+    for key in ("data_dir", "artifacts_dir", "applied_db", "daily_counter", "messages_db"):
         rel = cfg["paths"][key]
         cfg["paths"][key] = str((ROOT / rel).resolve())
     cfg["paths"]["browser_data_dir"] = os.getenv(
@@ -24,6 +24,9 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
     cfg["env"] = {
         "email": os.getenv("WORKANA_EMAIL", ""),
         "password": os.getenv("WORKANA_PASSWORD", ""),
+        "llm_provider": os.getenv("LLM_PROVIDER", ""),
+        "ollama_host": os.getenv("OLLAMA_HOST", "http://localhost:11434"),
+        "ollama_model": os.getenv("OLLAMA_MODEL", "gemma3:12b"),
         "openai_api_key": os.getenv("OPENAI_API_KEY", ""),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
     }

@@ -11,12 +11,26 @@ ROOT = Path(__file__).resolve().parent.parent
 _DEFAULT_BROWSERS = ROOT / "data" / "playwright-browsers"
 
 
+def _chromium_installed(path: Path) -> bool:
+    return any(path.glob("chromium-*/chrome-linux64/chrome"))
+
+
+def _resolve_browsers_path() -> str | None:
+    custom = os.getenv("PLAYWRIGHT_BROWSERS_PATH")
+    if custom:
+        p = Path(custom)
+        return custom if _chromium_installed(p) else None
+    if _chromium_installed(_DEFAULT_BROWSERS):
+        return str(_DEFAULT_BROWSERS)
+    return None
+
+
 def launch_context(cfg: dict[str, Any]) -> tuple[Any, BrowserContext, Page]:
-    browsers = os.getenv("PLAYWRIGHT_BROWSERS_PATH") or str(_DEFAULT_BROWSERS)
-    if Path(browsers).exists() or not os.getenv("PLAYWRIGHT_BROWSERS_PATH"):
-        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(
-            _DEFAULT_BROWSERS if not os.getenv("PLAYWRIGHT_BROWSERS_PATH") else browsers
-        )
+    browsers_path = _resolve_browsers_path()
+    if browsers_path:
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = browsers_path
+    else:
+        os.environ.pop("PLAYWRIGHT_BROWSERS_PATH", None)
     pw = sync_playwright().start()
     stealth = cfg["stealth"]
     user_data = cfg["paths"]["browser_data_dir"]

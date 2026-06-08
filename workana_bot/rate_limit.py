@@ -69,6 +69,45 @@ def already_applied(applied_path: str, job_id: str) -> bool:
     return job_id in data.get("jobs", [])
 
 
+def _messages_db(path: str) -> dict:
+    return _read_json(path, {"replied": {}, "accepted_offers": []})
+
+
+def already_replied_to_message(db_path: str, job_id: str, message_id: str) -> bool:
+    data = _messages_db(db_path)
+    entry = data.get("replied", {}).get(job_id, {})
+    return entry.get("last_message_id") == message_id
+
+
+def mark_message_replied(
+    db_path: str, job_id: str, message_id: str, meta: dict[str, Any]
+) -> None:
+    data = _messages_db(db_path)
+    data.setdefault("replied", {})
+    data["replied"][job_id] = {
+        "last_message_id": message_id,
+        "at": datetime.now().isoformat(),
+        **meta,
+    }
+    _write_json(db_path, data)
+
+
+def offer_already_accepted(db_path: str, job_id: str) -> bool:
+    data = _messages_db(db_path)
+    return job_id in data.get("accepted_offers", [])
+
+
+def mark_offer_accepted(db_path: str, job_id: str, meta: dict[str, Any]) -> None:
+    data = _messages_db(db_path)
+    offers = data.setdefault("accepted_offers", [])
+    if job_id not in offers:
+        offers.append(job_id)
+    data.setdefault("accept_history", []).append(
+        {"job_id": job_id, "at": datetime.now().isoformat(), **meta}
+    )
+    _write_json(db_path, data)
+
+
 def mark_applied(applied_path: str, job_id: str, meta: dict[str, Any]) -> None:
     data = _read_json(applied_path, {"jobs": [], "history": []})
     if job_id not in data["jobs"]:

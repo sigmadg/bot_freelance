@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
+BASE = "https://www.workana.com"
+INVITATIONS_URL = f"{BASE}/workers/invitations"
+INBOX_URL = f"{BASE}/inbox"
+MESSAGES_URL = f"{BASE}/users/messages"
+
 
 def job_slug(url: str) -> str:
     path = urlparse(url).path.rstrip("/")

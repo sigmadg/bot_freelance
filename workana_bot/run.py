@@ -11,6 +11,8 @@ from workana_bot.apply import apply_to_job
 from workana_bot.browser import ensure_logged_in, launch_context
 from workana_bot.config_loader import ensure_dirs, load_config
 from workana_bot.discover import discover_jobs
+from workana_bot.invitations import invitations_enabled, process_pending_invitations
+from workana_bot.messages import messages_enabled, process_pending_messages
 from workana_bot.workana_urls import bid_url_for_job
 from workana_bot.rate_limit import (
     get_daily_count,
@@ -80,6 +82,18 @@ def main() -> int:
             print("Error: no se pudo iniciar sesión. Revisa .env o inicia sesión manual en el navegador.")
             return 1
 
+        if invitations_enabled(cfg):
+            inv_results = process_pending_invitations(page, cfg)
+            inv_ok = sum(1 for r in inv_results if r.get("success"))
+            if inv_results:
+                print(f"Invitaciones respondidas al inicio: {inv_ok}/{len(inv_results)}")
+
+        if messages_enabled(cfg):
+            msg_results = process_pending_messages(page, cfg)
+            msg_ok = sum(1 for r in msg_results if r.get("success"))
+            if msg_results:
+                print(f"Mensajes/aceptaciones al inicio: {msg_ok}/{len(msg_results)}")
+
         # Buscar más candidatos que el cupo por si algunos fallan o ya estaban postulados
         pool = min(run_limit * 4, 120)
         jobs = discover_jobs(cfg, page, limit=pool, fetch_details=False)
@@ -105,6 +119,18 @@ def main() -> int:
                 break
             if applied >= run_limit:
                 break
+
+            if idx % 2 == 0:
+                if invitations_enabled(cfg):
+                    inv_results = process_pending_invitations(page, cfg)
+                    inv_ok = sum(1 for r in inv_results if r.get("success"))
+                    if inv_ok:
+                        print(f"  Invitaciones nuevas respondidas: {inv_ok}")
+                if messages_enabled(cfg):
+                    msg_results = process_pending_messages(page, cfg)
+                    msg_ok = sum(1 for r in msg_results if r.get("success"))
+                    if msg_ok:
+                        print(f"  Mensajes/aceptaciones procesados: {msg_ok}")
 
             print(f"[{idx}/{len(jobs)}] Postulando: {job.title[:50]}...")
             print(f"  → {bid_url_for_job(job.job_id)}")

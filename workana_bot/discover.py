@@ -7,6 +7,7 @@ from urllib.parse import urljoin, urlparse
 
 from playwright.sync_api import Page
 
+from workana_bot.niche_filter import matches_niche_job, niche_filter_enabled
 from workana_bot.workana_urls import bid_url_for_job, proposal_form_urls
 
 BASE = "https://www.workana.com"
@@ -37,9 +38,8 @@ def _normalize_job_url(href: str) -> str | None:
     return full
 
 
-def _matches_keywords(text: str, keywords: list[str]) -> bool:
-    t = text.lower()
-    return any(k.lower() in t for k in keywords)
+def _passes_niche(job: JobListing, cfg: dict[str, Any]) -> bool:
+    return matches_niche_job(job.title, job.job_id, job.description, cfg)
 
 
 def _extract_jobs_from_page(page: Page) -> list[JobListing]:
@@ -71,8 +71,13 @@ def _extract_jobs_from_page(page: Page) -> list[JobListing]:
     return jobs
 
 
-def _load_listing_page(page: Page, url: str) -> None:
+def _load_listing_page(page: Page, url: str, *, fast: bool = False) -> None:
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
+    if fast:
+        page.wait_for_timeout(1500)
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        page.wait_for_timeout(800)
+        return
     page.wait_for_timeout(3500)
     for _ in range(4):
         page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
@@ -138,13 +143,11 @@ def discover_jobs(
     fetch_details: bool = False,
 ) -> list[JobListing]:
     """Lista proyectos desde el buscador. Por defecto NO abre cada ficha (eso va en apply)."""
-    keywords = cfg["search"].get("keywords") or []
-    require_keywords = cfg["search"].get("require_keywords", True)
+    from workana_bot.rate_limit import already_applied
+
     urls = cfg["search"]["job_list_urls"]
     max_pages = cfg["search"]["max_pages_per_url"]
     applied_path = cfg["paths"]["applied_db"]
-
-    from workana_bot.rate_limit import already_applied
 
     result: list[JobListing] = []
     seen: set[str] = set()
@@ -165,20 +168,59 @@ def discover_jobs(
             for job in _extract_jobs_from_page(page):
                 if job.job_id in seen or already_applied(applied_path, job.job_id):
                     continue
-                if require_keywords and keywords and not _matches_keywords(
-                    job.title, keywords
-                ):
+                if niche_filter_enabled(cfg) and not _passes_niche(job, cfg):
                     continue
                 seen.add(job.job_id)
                 if fetch_details:
                     job = fetch_job_detail(page, job)
-                    if require_keywords and keywords:
-                        text = f"{job.title} {job.description}"
-                        if not _matches_keywords(text, keywords):
-                            seen.discard(job.job_id)
-                            continue
+                    if niche_filter_enabled(cfg) and not _passes_niche(job, cfg):
+                        seen.discard(job.job_id)
+                        continue
                 result.append(job)
                 if len(result) >= limit:
                     break
+
+    return result[:limit]
+
+
+def discover_fresh_jobs(
+    cfg: dict[str, Any],
+    page: Page,
+    limit: int = 1,
+) -> list[JobListing]:
+    """Primera página — proyectos recién publicados del nicho (Python/IA/ML/automatización)."""
+    from workana_bot.rate_limit import already_applied
+
+    urls = cfg["search"]["job_list_urls"]
+    applied_path = cfg["paths"]["applied_db"]
+
+    result: list[JobListing] = []
+    seen: set[str] = set()
+
+    for list_url in urls:
+        if len(result) >= limit:
+            break
+        try:
+            _load_listing_page(page, list_url, fast=True)
+        except Exception:
+            continue
+
+        for job in _extract_jobs_from_page(page):
+            if job.job_id in seen or already_applied(applied_path, job.job_id):
+                continue
+            seen.add(job.job_id)
+
+            # Filtro rápido por título + slug (sin abrir ficha)
+            if niche_filter_enabled(cfg) and not _passes_niche(job, cfg):
+                continue
+
+            # Confirmar con descripción completa
+            job = fetch_job_detail(page, job)
+            if niche_filter_enabled(cfg) and not _passes_niche(job, cfg):
+                continue
+
+            result.append(job)
+            if len(result) >= limit:
+                break
 
     return result[:limit]

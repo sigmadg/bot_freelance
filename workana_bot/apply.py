@@ -11,7 +11,7 @@ from playwright.sync_api import Locator, Page
 from workana_bot.discover import JobListing, fetch_job_detail
 from workana_bot.frames import find_bid_frame
 from workana_bot.mini_project import build_mini_project
-from workana_bot.proposal import generate_proposal
+from workana_bot.proposal import generate_invitation_response, generate_proposal
 from workana_bot.rate_limit import mark_applied
 from workana_bot.workana_urls import bid_url_for_job, job_slug, proposal_form_urls
 
@@ -679,7 +679,13 @@ def _proposal_sent_ok(page: Page, job_id: str) -> bool:
     return False
 
 
-def apply_to_job(page: Page, cfg: dict[str, Any], job: JobListing) -> dict[str, Any]:
+def apply_to_job(
+    page: Page,
+    cfg: dict[str, Any],
+    job: JobListing,
+    *,
+    is_invitation: bool = False,
+) -> dict[str, Any]:
     result = {
         "job_id": job.job_id,
         "url": job.url,
@@ -715,12 +721,22 @@ def apply_to_job(page: Page, cfg: dict[str, Any], job: JobListing) -> dict[str, 
 
     art_dir = Path(cfg["paths"]["artifacts_dir"])
     zip_path: Path | None = None
-    if cfg["application"]["attach_mini_project"]:
+    attach = cfg["application"]["attach_mini_project"]
+    if is_invitation:
+        attach = cfg.get("invitations", {}).get(
+            "attach_mini_project", attach
+        )
+    if attach:
         zip_path = build_mini_project(job.title, job.description, art_dir)
 
-    proposal_text = generate_proposal(
-        cfg, job.title, job.description, bool(zip_path)
-    )
+    if is_invitation:
+        proposal_text = generate_invitation_response(
+            cfg, job.title, job.description, bool(zip_path)
+        )
+    else:
+        proposal_text = generate_proposal(
+            cfg, job.title, job.description, bool(zip_path)
+        )
     if zip_path:
         arch_dir = zip_path.parent / zip_path.stem.replace("_demo", "")
         arch_path = arch_dir / "ARCHITECTURE.md"
@@ -768,6 +784,7 @@ def apply_to_job(page: Page, cfg: dict[str, Any], job: JobListing) -> dict[str, 
                 "title": job.title,
                 "attachment": has_attachment,
                 "form_url": result["form_url"],
+                "source": "invitation" if is_invitation else "search",
             },
         )
 
